@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIBridge</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0d0d10;
+      --bg2:      #16161c;
+      --bg3:      #1e1e26;
+      --bg4:      #26262f;
+      --border:   #2a2a35;
+      --border2:  #38384a;
+      --text:     #e4e4f0;
+      --muted:    #6e6e88;
+      --muted2:   #9090a8;
+      --accent:   #7b6ef5;
+      --accent-h: #9d92f8;
+      --accent-bg: rgba(123,110,245,0.1);
+      --green:    #3dd68c;
+      --green-bg: rgba(61,214,140,0.08);
+      --red:      #f26c6c;
+      --amber:    #f5a623;
+      --amber-bg: rgba(245,166,35,0.08);
+      --radius:   10px;
+      --r-sm:     6px;
+      --r-xs:     4px;
+    }
+
+    body {
+      width: 360px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      user-select: none;
+    }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    .header {
+      padding: 13px 14px 11px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-icon {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, #7b6ef5, #5a4de0);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(123,110,245,0.35);
+    }
+    .logo-icon svg { width: 15px; height: 15px; fill: #fff; }
+    .logo-name {
+      font-size: 14px;
+      font-weight: 650;
+      letter-spacing: -0.3px;
+      color: var(--text);
+    }
+    .logo-ver {
+      font-size: 10px;
+      color: var(--muted);
+      margin-left: 2px;
+      font-weight: 400;
+    }
+
+    /* Platform badge */
+    .platform-badge {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 20px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+    .platform-badge.detected {
+      color: var(--green);
+      border-color: rgba(61,214,140,0.25);
+      background: var(--green-bg);
+    }
+    .platform-badge.heuristic {
+      color: var(--amber);
+      border-color: rgba(245,166,35,0.25);
+      background: var(--amber-bg);
+    }
+
+    /* ── Body ───────────────────────────────────────────────── */
+    .body { padding: 12px 14px; }
+
+    /* ── Status card ─────────────────────────────────────────── */
+    .status-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      min-height: 62px;
+      position: relative;
+    }
+    .status-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 5px;
+    }
+    .status-content {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .status-content.loaded {
+      color: var(--text);
+    }
+    .status-source {
+      font-weight: 600;
+      color: var(--accent-h);
+    }
+    .status-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .status-method {
+      font-size: 10px;
+      color: var(--muted);
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      margin-top: 2px;
+      opacity: 0.7;
+    }
+    .status-heuristic-warn {
+      font-size: 11px;
+      color: var(--amber);
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ── Mode selector ───────────────────────────────────────── */
+    .mode-section {
+      margin-bottom: 12px;
+    }
+    .mode-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 6px;
+    }
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 4px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 3px;
+    }
+    .mode-tab {
+      background: none;
+      border: none;
+      border-radius: var(--r-sm);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 6px 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+      line-height: 1.3;
+    }
+    .mode-tab:hover { color: var(--text); background: var(--bg3); }
+    .mode-tab.active {
+      background: var(--bg4);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+    .mode-tab .mode-icon { font-size: 14px; display: block; margin-bottom: 2px; }
+    .mode-desc {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+      padding: 0 1px;
+      min-height: 28px;
+    }
+
+    /* ── Buttons ─────────────────────────────────────────────── */
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 550;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: -0.1px;
+    }
+    .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:not(:disabled):hover { background: var(--accent-h); }
+    .btn-secondary {
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      color: var(--text);
+    }
+    .btn-secondary:not(:disabled):hover { background: var(--bg4); border-color: var(--muted); }
+    .btn-ghost {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .btn-ghost:not(:disabled):hover { color: var(--text); border-color: var(--border2); }
+
+    /* ── Export row ──────────────────────────────────────────── */
+    .export-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .export-row .btn-ghost {
+      flex: 1;
+      padding: 7px 8px;
+      font-size: 11px;
+    }
+
+    /* ── Settings panel ──────────────────────────────────────── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 10px 0;
+    }
+    .settings-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      padding: 2px 0;
+    }
+    .settings-toggle-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .settings-toggle-label:hover { color: var(--text); }
+    .settings-panel { display: none; margin-top: 10px; }
+    .settings-panel.open { display: block; }
+
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted2);
+      margin-bottom: 5px;
+    }
+    .field input, .field select {
+      width: 100%;
+      background: var(--bg2);
+      border: 1px solid var(--border2);
+      border-radius: var(--r-sm);
+      color: var(--text);
+      font-size: 12px;
+      padding: 7px 10px;
+      outline: none;
+      transition: border-color 0.15s;
+      font-family: inherit;
+    }
+    .field input:focus, .field select:focus { border-color: var(--accent); }
+    .field input::placeholder { color: var(--muted); }
+
+    /* ── Toast ───────────────────────────────────────────────── */
+    .toast {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      border-radius: var(--r-sm);
+      padding: 9px 12px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: all 0.2s;
+      pointer-events: none;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { border-color: rgba(61,214,140,0.3); }
+    .toast.error   { border-color: rgba(242,108,108,0.35); color: var(--red); }
+    .toast.loading { border-color: rgba(123,110,245,0.3); }
+    .toast-icon { font-size: 14px; flex-shrink: 0; }
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid var(--border2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Clear btn (inline) ──────────────────────────────────── */
+    .clear-btn {
+      position: absolute;
+      top: 8px; right: 9px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 14px;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: var(--r-xs);
+      line-height: 1;
+      display: none;
+    }
+    .clear-btn:hover { color: var(--red); background: rgba(242,108,108,0.1); }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L3 7v5c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V7l-9-5z"/>
+          <path d="M8 12l3 3 5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="logo-name">AIBridge <span class="logo-ver">v2</span></span>
+    </div>
+    <span class="platform-badge" id="platform-badge">Detecting…</span>
+  </div>
+
+  <!-- Body -->
+  <div class="body">
+
+    <!-- Status card -->
+    <div class="status-card" id="status-card">
+      <div class="status-label">Clipboard</div>
+      <div class="status-content" id="status-content">No context copied yet</div>
+      <button class="clear-btn" id="btn-clear" title="Clear context">✕</button>
+    </div>
+
+    <!-- Mode selector -->
+    <div class="mode-section">
+      <div class="mode-label">Transfer mode</div>
+      <div class="mode-tabs">
+        <button class="mode-tab active" data-mode="full">
+          <span class="mode-icon">📋</span>Full
+        </button>
+        <button class="mode-tab" data-mode="compressed">
+          <span class="mode-icon">⚡</span>Smart
+        </button>
+        <button class="mode-tab" data-mode="ai">
+          <span class="mode-icon">🤖</span>AI Brief
+        </button>
+      </div>
+      <div class="mode-desc" id="mode-desc">Full transcript — code blocks collapsed, everything else preserved.</div>
+    </div>
+
+    <!-- Copy / Paste -->
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="btn-copy" disabled>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="16 4 20 4 20 8"/><line x1="14" y1="10" x2="20" y2="4"/>
+          <path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/>
+        </svg>
+        Copy
+      </button>
+      <button class="btn btn-primary" id="btn-paste" disabled>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M15 2H9a1 1 0 0 0-1 1v2H4a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-4V3a1 1 0 0 0-1-1z"/>
+          <line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/>
+        </svg>
+        Paste
+      </button>
+    </div>
+
+    <!-- Export row -->
+    <div class="export-row" id="export-row" style="display:none">
+      <button class="btn btn-ghost" id="btn-export-md">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+        Export .md
+      </button>
+      <button class="btn btn-ghost" id="btn-export-json">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+        </svg>
+        Export JSON
+      </button>
+      <button class="btn btn-ghost" id="btn-copy-raw">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        Copy text
+      </button>
+    </div>
+
+    <!-- Divider -->
+    <div class="divider"></div>
+
+    <!-- Settings toggle -->
+    <div class="settings-toggle" id="settings-toggle">
+      <span class="settings-toggle-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>
+        </svg>
+        Groq API settings (AI Brief mode)
+      </span>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="settings-chevron">
+        <polyline points="6 9 12 15 18 9"/>
+      </svg>
+    </div>
+
+    <!-- Settings panel -->
+    <div class="settings-panel" id="settings-panel">
+      <div style="height:10px"></div>
+      <div class="field">
+        <label>Groq API key</label>
+        <input type="password" id="groq-api-key" placeholder="gsk_…" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Model</label>
+        <select id="groq-model">
+          <option value="llama-3.3-70b-versatile">Llama 3.3 70B (default)</option>
+          <option value="llama-3.1-8b-instant">Llama 3.1 8B (fast)</option>
+          <option value="mixtral-8x7b-32768">Mixtral 8x7B</option>
+          <option value="gemma2-9b-it">Gemma 2 9B</option>
+        </select>
+      </div>
+      <button class="btn btn-secondary" id="btn-save-settings" style="width:100%;font-size:12px;padding:8px;">
+        Save settings
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <span class="toast-icon" id="toast-icon"></span>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script src="src/popup.js"></script>
+</body>
+</html>
